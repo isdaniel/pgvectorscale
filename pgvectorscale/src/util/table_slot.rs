@@ -27,7 +27,11 @@ impl TableSlot {
         };
         heap_pointer.to_item_pointer_data(&mut ctid);
 
+        #[cfg(not(feature = "pg19"))]
         let scan = (*table_am).index_fetch_begin.unwrap()(heap_rel.as_ptr());
+        // PG19 adds an extra `flags` bitmask argument; 0 preserves prior behavior.
+        #[cfg(feature = "pg19")]
+        let scan = (*table_am).index_fetch_begin.unwrap()(heap_rel.as_ptr(), 0);
         let mut call_again = false;
         /* all_dead can be ignored, only used in optimizations we don't implement */
         let mut all_dead = false;

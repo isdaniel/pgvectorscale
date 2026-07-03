@@ -81,7 +81,7 @@ jobs:
       uses: ./.github/actions/install-pgrx
       with:
         pg-install-dir: ~/${{ env.PG_INSTALL_DIR }}
-        pgrx-version: 0.16.1
+        pgrx-version: 0.19.1
 
     - name: Build Deb
       id: debbuild

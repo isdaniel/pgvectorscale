@@ -6,7 +6,13 @@ use std::os::raw::c_int;
 
 use memoffset::*;
 
-#[cfg(any(feature = "pg15", feature = "pg16", feature = "pg17", feature = "pg18"))]
+#[cfg(any(
+    feature = "pg15",
+    feature = "pg16",
+    feature = "pg17",
+    feature = "pg18",
+    feature = "pg19"
+))]
 use pg_sys::pgstat_assoc_relation;
 
 use pgrx::pg_sys::{Datum, ItemId, OffsetNumber, Pointer, TupleTableSlot};
@@ -26,6 +32,7 @@ pub unsafe fn PageGetSpecialPointer(page: pgrx::pg_sys::Page) -> Pointer {
     let header = page.cast::<pgrx::pg_sys::PageHeaderData>();
     page.cast::<std::os::raw::c_char>()
         .add((*header).pd_special as usize)
+        .cast()
 }
 
 #[allow(non_snake_case)]
@@ -132,13 +139,19 @@ pub unsafe fn pgstat_count_index_scan(index_relation: pg_sys::Relation, indexrel
         {
             (*tmp).t_counts.t_numscans += 1;
         }
-        #[cfg(any(feature = "pg16", feature = "pg17", feature = "pg18"))]
+        #[cfg(any(feature = "pg16", feature = "pg17", feature = "pg18", feature = "pg19"))]
         {
             (*tmp).counts.numscans += 1;
         }
     }
 
-    #[cfg(any(feature = "pg15", feature = "pg16", feature = "pg17", feature = "pg18"))]
+    #[cfg(any(
+        feature = "pg15",
+        feature = "pg16",
+        feature = "pg17",
+        feature = "pg18",
+        feature = "pg19"
+    ))]
     if indexrel.pgstat_info.is_null() && indexrel.pgstat_enabled {
         pgstat_assoc_relation(index_relation);
         assert!(!indexrel.pgstat_info.is_null());
@@ -147,7 +160,7 @@ pub unsafe fn pgstat_count_index_scan(index_relation: pg_sys::Relation, indexrel
         {
             (*tmp).t_counts.t_numscans += 1;
         }
-        #[cfg(any(feature = "pg16", feature = "pg17", feature = "pg18"))]
+        #[cfg(any(feature = "pg16", feature = "pg17", feature = "pg18", feature = "pg19"))]
         {
             (*tmp).counts.numscans += 1;
         }
@@ -188,7 +201,11 @@ pub unsafe fn IndexBuildHeapScanParallel<T>(
     build_callback_state: *mut T,
     tablescandesc: *mut pg_sys::ParallelTableScanDescData,
 ) {
+    #[cfg(not(feature = "pg19"))]
     let scan = pg_sys::table_beginscan_parallel(heap_relation, tablescandesc);
+    // PG19 adds an extra `flags` bitmask argument; 0 preserves prior behavior.
+    #[cfg(feature = "pg19")]
+    let scan = pg_sys::table_beginscan_parallel(heap_relation, tablescandesc, 0);
 
     let heap_relation_ref = heap_relation.as_ref().unwrap();
     let table_am = heap_relation_ref.rd_tableam.as_ref().unwrap();

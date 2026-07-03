@@ -91,11 +91,11 @@ fn bulk_delete_for_storage<S: Storage, N: NodeVacuum>(
         }
         let mut modified = false;
 
-        #[cfg(feature = "pg18")]
+        #[cfg(any(feature = "pg18", feature = "pg19"))]
         unsafe {
             pg_sys::vacuum_delay_point(false)
         };
-        #[cfg(not(feature = "pg18"))]
+        #[cfg(not(any(feature = "pg18", feature = "pg19")))]
         unsafe {
             pg_sys::vacuum_delay_point()
         };
@@ -171,7 +171,7 @@ pub mod tests {
 
         use rand::Rng;
         // Force unlock the mutex if it's poisoned from a previous test
-        let _lock = VAC_PLAIN_MUTEX.lock().unwrap();
+        let _lock = VAC_PLAIN_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
 
         //we need to run vacuum in this test which cannot be run from SPI.
         //so we cannot use the pg_test framework here. Thus we do a bit of
@@ -240,7 +240,7 @@ pub mod tests {
 
         let mut rng = rand::thread_rng();
         let rand_vec = (1..=256)
-            .map(|_i| format!("{}", rng.gen::<f32>()))
+            .map(|_i| format!("{}", rng.r#gen::<f32>()))
             .collect::<Vec<String>>()
             .join(", ");
         //inserts into the previous 1,2,3 spot that was deleted
@@ -278,7 +278,7 @@ pub mod tests {
     pub fn test_delete_vacuum_full_scaffold(index_options: &str) {
         //do not run this test in parallel
         // Force unlock the mutex if it's poisoned from a previous test
-        let _lock = VAC_FULL_MUTEX.lock().unwrap();
+        let _lock = VAC_FULL_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
 
         //we need to run vacuum in this test which cannot be run from SPI.
         //so we cannot use the pg_test framework here. Thus we do a bit of
@@ -378,7 +378,7 @@ pub mod tests {
     pub fn test_update_with_null_scaffold(index_options: &str) {
         //do not run this test in parallel
         // Force unlock the mutex if it's poisoned from a previous test
-        let _lock = VAC_FULL_MUTEX.lock().unwrap();
+        let _lock = VAC_FULL_MUTEX.lock().unwrap_or_else(|e| e.into_inner());
         let expected_cnt = 1000;
 
         //we need to run a few txn in this test which cannot be run from SPI.

@@ -34,7 +34,14 @@ impl PlainDistanceMeasure {
 
 /* This is only applicable to plain, so keep here not in storage_common */
 pub struct IndexFullDistanceMeasure<'a> {
-    readable_node: ReadablePlainNode<'a>,
+    // We store an OWNED copy of the reference node's full vector rather than the
+    // ReadablePlainNode itself. Holding the ReadablePlainNode would keep a buffer
+    // share-lock live across `get_distance`, which reads another node that may
+    // land on the same buffer/block. On PostgreSQL 19 the buffer manager aborts
+    // the backend if a buffer it already share-locks is share-locked again, so we
+    // release the lock up-front by copying the vector out. The compared vectors
+    // are identical to before, so this is behavior-preserving.
+    vector: Vec<f32>,
     storage: &'a PlainStorage<'a>,
 }
 
@@ -51,10 +58,10 @@ impl<'a> IndexFullDistanceMeasure<'a> {
         stats: &mut T,
     ) -> Self {
         let rn = unsafe { PlainNode::read(storage.index, index_pointer, stats) };
-        Self {
-            readable_node: rn,
-            storage,
-        }
+        // Copy the vector out and drop the node (releasing its share lock) before
+        // this measure is used to read other nodes.
+        let vector = rn.get_archived_node().vector.as_slice().to_vec();
+        Self { vector, storage }
     }
 
     /// # Safety
@@ -67,10 +74,10 @@ impl<'a> IndexFullDistanceMeasure<'a> {
         storage: &'a PlainStorage<'a>,
         readable_node: ReadablePlainNode<'a>,
     ) -> Self {
-        Self {
-            readable_node,
-            storage,
-        }
+        // Copy the vector out; `readable_node` (and its share lock) is dropped when
+        // this function returns.
+        let vector = readable_node.get_archived_node().vector.as_slice().to_vec();
+        Self { vector, storage }
     }
 }
 
@@ -81,13 +88,11 @@ impl NodeDistanceMeasure for IndexFullDistanceMeasure<'_> {
         stats: &mut T,
     ) -> f32 {
         let rn1 = PlainNode::read(self.storage.index, index_pointer, stats);
-        let rn2 = &self.readable_node;
         let node1 = rn1.get_archived_node();
-        let node2 = rn2.get_archived_node();
+        let vec2 = self.vector.as_slice();
         assert!(!node1.vector.is_empty());
-        assert!(node1.vector.len() == node2.vector.len());
+        assert!(node1.vector.len() == vec2.len());
         let vec1 = node1.vector.as_slice();
-        let vec2 = node2.vector.as_slice();
         (self.storage.get_distance_function())(vec1, vec2)
     }
 }

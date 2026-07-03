@@ -101,6 +101,9 @@ impl SbqMeans {
 
         let page = ReadablePage::read(index, qip.block_number);
         let page_type = page.get_type();
+        // Release the share lock before the chain reader below re-reads this same
+        // block: pg19 aborts the backend on a double share-lock of one buffer.
+        drop(page);
         match page_type {
             PageType::SbqMeansV1 => SbqMeansV1::load(index, quantizer, qip, stats),
             PageType::SbqMeans => {

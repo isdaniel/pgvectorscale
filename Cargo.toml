@@ -1,6 +1,6 @@
 [workspace]
 members = ["pgvectorscale"]
-resolver = "2"
+resolver = "3"
 
 [profile.dev]
 panic = "unwind"

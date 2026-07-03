@@ -122,7 +122,7 @@ fn run_lsr_min_heap(lsr: &mut ListSearchResultMinHeap) {
     let lsn = item.unwrap();
 
     let mut rng = rand::thread_rng();
-    let delta: f64 = rng.gen(); // generates a float between 0 and 1
+    let delta: f64 = rng.r#gen(); // generates a float between 0 and 1
     let distance = lsn.distance + ((delta * 5.0) as f32);
 
     for _ in 0..20 {
@@ -140,7 +140,7 @@ fn run_lsr(lsr: &mut ListSearchResult) {
     let lsn = lsr.get_lsn_by_idx(item_idx.unwrap());
 
     let mut rng = rand::thread_rng();
-    let delta: f64 = rng.gen(); // generates a float between 0 and 1
+    let delta: f64 = rng.r#gen(); // generates a float between 0 and 1
     let distance = lsn.distance + ((delta * 5.0) as f32);
 
     for _ in 0..20 {

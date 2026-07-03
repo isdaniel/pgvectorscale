@@ -8,7 +8,7 @@ EXTENSION=vectorscale
 PG_VERSION = $(shell ${PG_CONFIG} --version | awk -F'[ \.]' '{print $$2}')
 ##TODO error out if this is not PG14???
 PGRX_HOME?= ${HOME}/.pgrx
-PGRX_VERSION=0.9.8
+PGRX_VERSION=0.19.1
 VECTOR_VERSION?=$(shell sed -n 's/^[[:space:]]*version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/p' pgvectorscale/Cargo.toml)
 PG_DATA=${PGRX_HOME}/data-${PG_VERSION}
 

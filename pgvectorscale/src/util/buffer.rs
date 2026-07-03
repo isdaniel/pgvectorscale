@@ -83,7 +83,7 @@ impl<'a> LockedBufferExclusive<'a> {
             std::ptr::null_mut(),
         );
 
-        pg_sys::LockBuffer(buf, pg_sys::BUFFER_LOCK_EXCLUSIVE as i32);
+        pg_sys::LockBuffer(buf, pg_sys::BUFFER_LOCK_EXCLUSIVE as _);
         LockedBufferExclusive {
             _relation: index,
             buffer: buf,
@@ -163,7 +163,7 @@ impl<'a> LockedBufferShare<'a> {
                 std::ptr::null_mut(),
             );
 
-            pg_sys::LockBuffer(buf, pg_sys::BUFFER_LOCK_SHARE as i32);
+            pg_sys::LockBuffer(buf, pg_sys::BUFFER_LOCK_SHARE as _);
             LockedBufferShare {
                 _relation: index,
                 buffer: buf,

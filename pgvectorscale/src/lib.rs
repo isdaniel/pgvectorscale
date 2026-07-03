@@ -1,4 +1,5 @@
 #![allow(unexpected_cfgs)]
+#![allow(unsafe_op_in_unsafe_fn)]
 use pgrx::prelude::*;
 
 pgrx::pg_module_magic!();

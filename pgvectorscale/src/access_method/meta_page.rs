@@ -412,7 +412,13 @@ impl MetaPage {
                     new_meta
                 }
                 PageType::MetaV2 => MetaPageV2::from_page(page).into(),
-                PageType::Meta => Self::load(index),
+                PageType::Meta => {
+                    // Release the share lock before load(): it re-reads the meta
+                    // block via a chain reader, and pg19 aborts if a buffer is
+                    // share-locked twice by the same backend.
+                    std::mem::drop(page);
+                    Self::load(index)
+                }
                 _ => pgrx::error!("Meta page is not of type Meta"),
             }
         }

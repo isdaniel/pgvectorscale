@@ -438,7 +438,12 @@ fn get_tuple(
 #[pg_guard]
 pub extern "C-unwind" fn amendscan(scan: pg_sys::IndexScanDesc) {
     let min_level = unsafe {
+        #[cfg(not(feature = "pg19"))]
         let l = pg_sys::log_min_messages;
+        // On PG19 the bindgen representation of `log_min_messages` is a
+        // zero-length array; read the underlying c_int through its address.
+        #[cfg(feature = "pg19")]
+        let l = *(std::ptr::addr_of!(pg_sys::log_min_messages) as *const std::os::raw::c_int);
         let c = pg_sys::client_min_messages;
         std::cmp::min(l, c)
     };

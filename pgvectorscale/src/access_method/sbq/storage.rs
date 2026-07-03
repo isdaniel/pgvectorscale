@@ -144,6 +144,10 @@ impl<'a> SbqSpeedupStorage<'a> {
                 };
                 let node_visiting = rn_visiting.get_archived_node();
                 let neighbors = node_visiting.get_index_pointer_to_neighbors();
+                // Release the visiting node's share lock before reading neighbors
+                // below: pg19 aborts the backend on a double share-lock of one
+                // buffer (a neighbor may share the visiting node's block).
+                drop(rn_visiting);
 
                 for &neighbor_index_pointer in neighbors.iter() {
                     if !lsr.prepare_insert(neighbor_index_pointer) {
@@ -334,16 +338,20 @@ impl Storage for SbqSpeedupStorage<'_> {
     ) -> Vec<NeighborWithDistance> {
         let rn = unsafe { SbqNode::read(self.index, neighbors_of, self.has_labels, stats) };
         let archived = rn.get_archived_node();
-        let q = archived.get_bq_vector();
+        let q = archived.get_bq_vector().to_vec();
+        let neighbors: Vec<_> = archived.iter_neighbors().collect();
+        // Release the reference node's share lock before reading the neighbors
+        // below: pg19 aborts the backend on a double share-lock of one buffer.
+        drop(rn);
 
-        rn.get_archived_node()
-            .iter_neighbors()
+        neighbors
+            .into_iter()
             .map(|n| {
                 //OPT: we can optimize this if num_dimensions_for_neighbors == num_dimensions_to_index
                 let rn1 = unsafe { SbqNode::read(self.index, n, self.has_labels, stats) };
                 let arch = rn1.get_archived_node();
                 stats.record_quantized_distance_comparison();
-                let dist = distance_xor_optimized(q, arch.get_bq_vector());
+                let dist = distance_xor_optimized(&q, arch.get_bq_vector());
                 NeighborWithDistance::new(
                     n,
                     DistanceWithTieBreak::new(dist as f32, neighbors_of, n),
